@@ -1,0 +1,96 @@
+"""
+1. API Data Retrieval and Storage: You are tasked with fetching data from an external REST API, 
+storing it in a local SQLite database, and displaying the retrieved data. 
+The API provides a list of books in JSON format with attributes like title, author, 
+and publication year
+
+"""
+1. API IN JSON FORMAT
+
+[
+  {
+    "title": "Humain Again : In the age of AI",
+    "author": " J.D. Macpherson",
+    "year": 2025
+  },
+  ...
+]
+
+2. Database SQLite
+
+CREATE TABLE IF NOT EXISTS books (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    year INTEGER
+);
+
+3. Python Code
+
+import requests
+import sqlite3
+
+API_URL = "https://Demo.com/api/books"  // it is just random url to call api it does not exist.
+DB_NAME = "books.db"
+
+
+def fetch_books():
+    response = requests.get(API_URL, timeout=10)
+    response.raise_for_status()  # fail fast
+    return response.json()
+
+
+def init_db():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS books (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            year INTEGER
+        )
+    """)
+
+    conn.commit()
+    return conn
+
+
+def store_books(conn, books):
+    cursor = conn.cursor()
+
+    for book in books:
+        cursor.execute("""
+            INSERT INTO books (title, author, year)
+            VALUES (?, ?, ?)
+        """, (
+            book.get("title"),
+            book.get("author"),
+            book.get("year")
+        ))
+
+    conn.commit()
+
+
+def display_books(conn):
+    cursor = conn.cursor()
+    cursor.execute("SELECT title, author, year FROM books")
+
+    rows = cursor.fetchall()
+    for title, author, year in rows:
+        print(f"{title} | {author} | {year}")
+
+
+def main():
+    books = fetch_books()
+    conn = init_db()
+    store_books(conn, books)
+    display_books(conn)
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()
+
+

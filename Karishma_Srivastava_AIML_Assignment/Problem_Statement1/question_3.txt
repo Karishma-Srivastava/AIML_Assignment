@@ -1,0 +1,44 @@
+3. """
+CSV Data Import to a Database: Write a Python script that reads data from a CSV file containing 
+user information (e.g., name, email) and inserts it into a SQLite database
+
+"""
+
+1.CSV(users.csv) 
+{
+name,email
+John Doe,john@example.com
+Jane Smith,jane@example.com
+}
+
+2. 
+
+import csv
+import sqlite3
+
+conn = sqlite3.connect("users.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT
+)
+""")
+
+with open("users.csv", newline="") as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        cursor.execute(
+            "INSERT INTO users (name, email) VALUES (?, ?)",
+            (row["name"], row["email"])
+        )
+
+conn.commit()
+
+
+cursor.execute("SELECT * FROM users")
+print(cursor.fetchall())
+
+conn.close()
